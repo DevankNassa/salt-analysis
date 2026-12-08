@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SECTIONS } from '../chem/procedure';
-import { SALTS } from '../chem/salts';
-import { MAX_STRIKES, correctAction, grid, newGame, reduce, shelf, type GameState } from './game';
+import type { IonId } from '../chem/types';
+import { SALTS, saltById } from '../chem/salts';
+import { MAX_STRIKES, correctAction, grid, matchOutcome, newGame, reduce, shelf, type GameState } from './game';
 import { dailySaltId } from './daily';
 
 function solve(saltId: string): GameState {
@@ -59,6 +60,67 @@ describe('procedure data', () => {
         }
       }
     }
+  });
+});
+
+describe('confirmatory tests on ions they are not meant for', () => {
+  // Salts in the pool that visibly react with these reagents (chemistry review, 2026-12-08).
+  // None of them may get the "nothing happens" negative.
+  const REACTS: Record<string, string[]> = {
+    kmno4: ['nh4i', 'nh4br'],
+    'pbac-solution': ['nh4i', 'nh4br', 'nh4cl', 'fecl3', 'bacl2', 'nh43po4', 'nh42c2o4'],
+    'ki-starch': ['fecl3', 'cuso4', 'cuno32', 'pbno32', 'pbac2'],
+    naoh: [
+      'al2so43', 'alno33', 'pbno32', 'pbac2', 'mgso4', 'mgco3', 'mgac2',
+      'fecl3', 'cuso4', 'cuno32', 'nicl2', 'niso4', 'cocl2', 'cono32',
+    ],
+  };
+  const confirms = SECTIONS.flatMap((s) => s.confirms);
+
+  for (const [testId, saltIds] of Object.entries(REACTS)) {
+    it(`${testId} shows the real reaction, not "nothing happens"`, () => {
+      const test = confirms.find((t) => t.id === testId)!;
+      const negative = test.outcomes.find((o) => o.id === 'negative')!;
+      for (const id of saltIds) {
+        const o = matchOutcome(test, saltById(id));
+        expect(o.id, `${testId} × ${id}`).not.toBe('negative');
+        expect(o.observation, `${testId} × ${id}`).not.toBe(negative.observation);
+        expect(o.result, `${testId} × ${id}`).not.toBe('positive');
+        expect(o.confirms, `${testId} × ${id}`).toBeUndefined();
+      }
+    });
+  }
+
+  it('no outcome confirms or suggests an ion the salt does not contain', () => {
+    for (const section of SECTIONS) {
+      for (const step of [...section.chain, ...section.confirms]) {
+        for (const salt of SALTS) {
+          const o = matchOutcome(step, salt);
+          const ions: IonId[] = [salt.anion, salt.cation];
+          if (o.confirms) expect(ions, `${step.id} × ${salt.id}`).toContain(o.confirms);
+          if (o.candidates) expect(o.candidates.some((c) => ions.includes(c)), `${step.id} × ${salt.id}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('a look-alike result (Al³⁺ with NaOH) does not confirm Zn²⁺', () => {
+    // Not reachable by legal play today; force Zn²⁺ into the running to exercise the engine.
+    let s = solveUntil('al2so43', (st) => st.sectionIndex === 2 && st.candidates !== null);
+    s = { ...s, candidates: ['Zn', 'Al'] };
+    s = reduce(s, { type: 'card', id: 'naoh' });
+    const row = s.rows.at(-1)!;
+    expect(row.stepId).toBe('naoh');
+    expect(row.correctObservation).toBe('White ppt, dissolves in excess NaOH');
+    expect(row.result).not.toBe('positive');
+    expect(row.correctInference).not.toMatch(/confirmed/);
+    s = reduce(s, { type: 'observation', text: row.correctObservation });
+    s = reduce(s, { type: 'inference', text: row.correctInference });
+    expect(s.candidates).toEqual(['Al']);
+    expect(s.found.cation).toBeUndefined();
+    for (let i = 0; i < 50 && s.status === 'playing'; i++) s = reduce(s, correctAction(s)!);
+    expect(s.status).toBe('won');
+    expect(s.found.cation).toBe('Al');
   });
 });
 

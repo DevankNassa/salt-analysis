@@ -35,6 +35,10 @@ export const C = {
   green: '#3d9a46',
   orange: '#e98b2a',
   pink: '#f0a3bf',
+  iodineBrown: '#c98a2b',
+  bromineYellow: '#f0d27a',
+  paleBlue: '#9cc9ee',
+  appleGreen: '#7cc36b',
 };
 
 const SALT_COLOUR: Record<SaltColour, { solid: string; solution: string }> = {
@@ -384,29 +388,59 @@ const molybdate: Step = {
   ),
 };
 
-/** A confirmatory test: one positive outcome per ion it detects, plus the negative. */
+/**
+ * A real, visible reaction that a confirmatory test gives with an ion it is NOT meant for
+ * (an "interfering ion"), e.g. Fe³⁺ turning KI + starch blue. Without one, every other salt
+ * gets the plain negative ("No ppt"), which would be chemically false for these ions.
+ * It never confirms anything: the game treats it like a negative for the test's own ions.
+ */
+interface Interference {
+  ions: IonId[];
+  observation: string;
+  visual: Outcome['visual'];
+  /**
+   * Set when the result looks like (or could be taken for) a positive, so the test's own ions
+   * are not ruled out by it alone. Left out, the row is inferred like the plain negative ("… absent").
+   */
+  inference?: string;
+  note?: string;
+}
+
+const hasIon = (ions: IonId[]) => (s: Salt) => ions.includes(s.anion) || ions.includes(s.cation);
+
+/** A confirmatory test: one positive outcome per ion it detects, any interferences, plus the negative. */
 function confirm(
   def: Omit<ConfirmTest, 'outcomes'> & {
     positives: { ion: IonId; observation: string; visual: Outcome['visual']; note?: string }[];
+    interferences?: Interference[];
     negative: { observation: string; visual: Outcome['visual'] };
   },
 ): ConfirmTest {
-  const { positives, negative, ...rest } = def;
+  const { positives, interferences = [], negative, ...rest } = def;
+  const pos: Outcome[] = positives.map((p) => ({
+    id: p.ion,
+    match: hasIon([p.ion]),
+    observation: p.observation,
+    inference: `${sym(p.ion)} confirmed`,
+    result: 'positive' as const,
+    confirms: p.ion,
+    visual: p.visual,
+    note: p.note,
+  }));
+  const inter: Outcome[] = interferences.map((x, i) => ({
+    id: `interference-${x.ions.join('-')}`,
+    // Positives win, then the first interference listed, so every salt still has exactly one outcome.
+    match: (s: Salt) =>
+      hasIon(x.ions)(s) && !pos.some((o) => o.match(s)) && !interferences.slice(0, i).some((y) => hasIon(y.ions)(s)),
+    observation: x.observation,
+    inference: x.inference ?? absent(rest.forIons),
+    result: x.inference ? ('info' as const) : ('negative' as const),
+    visual: x.visual,
+    note: x.note,
+  }));
   return {
     ...rest,
-    outcomes: withNegative(
-      positives.map((p) => ({
-        id: p.ion,
-        match: (s: Salt) => s.anion === p.ion || s.cation === p.ion,
-        observation: p.observation,
-        inference: `${sym(p.ion)} confirmed`,
-        result: 'positive' as const,
-        confirms: p.ion,
-        visual: p.visual,
-        note: p.note,
-      })),
-      { ...negative, inference: absent(rest.forIons) },
-    ),
+    outcomes: withNegative([...pos, ...inter], { ...negative, inference: absent(rest.forIons) }),
   };
 }
 
@@ -481,6 +515,21 @@ const anionConfirms: ConfirmTest[] = [
       { ion: 'SO3', observation: 'Pink colour of KMnO₄ disappears', visual: { apparatus: 'tube', solution: C.clear } },
       { ion: 'C2O4', observation: 'Pink colour of KMnO₄ disappears', visual: { apparatus: 'tube', solution: C.clear } },
     ],
+    // I⁻ and Br⁻ are reducing too: acidified KMnO₄ oxidises them to I₂ / Br₂.
+    interferences: [
+      {
+        ions: ['I'],
+        observation: 'Pink colour disappears; solution turns yellow-brown (I₂)',
+        inference: 'I⁻ also reduces KMnO₄ (I₂ set free): SO₃²⁻ / C₂O₄²⁻ not proved',
+        visual: { apparatus: 'tube', solution: C.iodineBrown },
+      },
+      {
+        ions: ['Br'],
+        observation: 'Pink colour disappears on warming; solution turns yellow (Br₂)',
+        inference: 'Br⁻ also reduces warm KMnO₄ (Br₂ set free): SO₃²⁻ / C₂O₄²⁻ not proved',
+        visual: { apparatus: 'tube', solution: C.bromineYellow },
+      },
+    ],
     negative: { observation: 'Pink colour stays', visual: { apparatus: 'tube', solution: C.pink } },
   }),
   confirm({
@@ -490,6 +539,26 @@ const anionConfirms: ConfirmTest[] = [
     experiment: 'Water extract + acetic acid + KI + starch solution',
     forIons: ['NO2'],
     positives: [{ ion: 'NO2', observation: 'Solution turns deep blue', visual: { apparatus: 'tube', solution: C.deepBlue } }],
+    // Fe³⁺ and Cu²⁺ oxidise I⁻ to I₂ (blue with starch); Pb²⁺ precipitates yellow PbI₂.
+    interferences: [
+      {
+        ions: ['Fe3'],
+        observation: 'Solution turns deep blue',
+        inference: 'Fe³⁺ also oxidises I⁻ to I₂: NO₂⁻ not proved',
+        visual: { apparatus: 'tube', solution: C.deepBlue },
+      },
+      {
+        ions: ['Cu'],
+        observation: 'Deep blue colour with an off-white ppt (CuI)',
+        inference: 'Cu²⁺ also oxidises I⁻ to I₂: NO₂⁻ not proved',
+        visual: { apparatus: 'tube', solution: C.deepBlue, ppt: C.dirtyWhite },
+      },
+      {
+        ions: ['Pb'],
+        observation: 'Yellow ppt (PbI₂); no blue colour',
+        visual: { apparatus: 'tube', ppt: C.yellow },
+      },
+    ],
     negative: { observation: 'No blue colour', visual: { apparatus: 'tube' } },
   }),
   confirm({
@@ -586,6 +655,33 @@ const anionConfirms: ConfirmTest[] = [
       {
         ion: 'SO4',
         observation: 'White ppt, soluble in hot ammonium acetate',
+        visual: { apparatus: 'tube', ppt: C.white },
+      },
+    ],
+    // Pb²⁺ precipitates other anions too, which is why this test only counts after BaCl₂.
+    interferences: [
+      {
+        ions: ['I'],
+        observation: 'Yellow ppt (PbI₂)',
+        visual: { apparatus: 'tube', ppt: C.yellow },
+      },
+      {
+        // PbCl₂ / PbBr₂ come down from the extract and, like PbSO₄, dissolve when hot.
+        ions: ['Cl', 'Br'],
+        observation: 'White ppt, soluble in hot ammonium acetate',
+        inference: 'PbCl₂ / PbBr₂ behave the same way: SO₄²⁻ not proved',
+        visual: { apparatus: 'tube', ppt: C.white },
+      },
+      {
+        ions: ['PO4'],
+        observation: 'White ppt (lead phosphate)',
+        inference: 'Another lead salt precipitates: SO₄²⁻ not proved',
+        visual: { apparatus: 'tube', ppt: C.white },
+      },
+      {
+        ions: ['C2O4'],
+        observation: 'White ppt (lead oxalate)',
+        inference: 'Another lead salt precipitates: SO₄²⁻ not proved',
         visual: { apparatus: 'tube', ppt: C.white },
       },
     ],
@@ -917,6 +1013,41 @@ const cationConfirms: ConfirmTest[] = [
     positives: [
       { ion: 'Zn', observation: 'White ppt, dissolves in excess NaOH', visual: { apparatus: 'tube', solution: C.clear } },
       { ion: 'Mn', observation: 'White ppt, turns brown on standing', visual: { apparatus: 'tube', ppt: '#9a6b3c' } },
+    ],
+    // Most cations give a hydroxide ppt. Al³⁺ and Pb²⁺ (amphoteric) look exactly like Zn²⁺.
+    interferences: [
+      {
+        ions: ['Al', 'Pb'],
+        observation: 'White ppt, dissolves in excess NaOH',
+        inference: 'Al(OH)₃ and Pb(OH)₂ also dissolve in excess: Zn²⁺ not proved',
+        visual: { apparatus: 'tube', solution: C.clear },
+        note: 'Zn²⁺, Al³⁺ and Pb²⁺ all do this. The group you found it in tells them apart, not NaOH.',
+      },
+      {
+        ions: ['Mg'],
+        observation: 'White ppt, insoluble in excess NaOH',
+        visual: { apparatus: 'tube', ppt: C.white },
+      },
+      {
+        ions: ['Fe3'],
+        observation: 'Reddish-brown ppt, insoluble in excess NaOH',
+        visual: { apparatus: 'tube', ppt: C.reddishBrown, pptStyle: 'gelatinous' },
+      },
+      {
+        ions: ['Cu'],
+        observation: 'Pale blue ppt, insoluble in excess NaOH',
+        visual: { apparatus: 'tube', ppt: C.paleBlue },
+      },
+      {
+        ions: ['Ni'],
+        observation: 'Green ppt, insoluble in excess NaOH',
+        visual: { apparatus: 'tube', ppt: C.appleGreen },
+      },
+      {
+        ions: ['Co'],
+        observation: 'Blue ppt, turns pink on warming; insoluble in excess NaOH',
+        visual: { apparatus: 'tube', ppt: C.pink },
+      },
     ],
     negative: { observation: 'No characteristic change', visual: { apparatus: 'tube' } },
   }),

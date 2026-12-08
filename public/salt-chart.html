@@ -131,6 +131,8 @@ header .lede { font-size: 16px; }
 .out .conf { display: grid; gap: 3px; font-size: 13px; }
 .out .conf div { display: flex; gap: 7px; align-items: flex-start; }
 .out .conf b { font-weight: 700; }
+.out .conf .also { display: block; font-size: 12px; color: var(--muted); padding-left: 21px; }
+.out.on .conf .also { color: var(--hi-ink); }
 .out.on { background: var(--hi); color: var(--hi-ink); border-color: var(--ink); }
 .out.on .ion, .out.on .num { color: var(--hi-ink); }
 .out .salts { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
@@ -214,7 +216,7 @@ footer a { color: var(--blue); }
 
   <footer>
     <p>Same tests, same order and same observations as the game, following the CBSE practical order in the NCERT Class XII Laboratory Manual, Unit 7 (Systematic Qualitative Analysis).</p>
-    <p>The manual also covers sulphide, sulphite, nitrite and arsenic. No salt in the game uses them yet, so they are left off this chart.</p>
+    <p>The manual also covers sulphide, sulphite, nitrite and arsenic. No salt in the game uses them yet, so they are left off this chart. Note for the nitrite test (KI + starch): Fe³⁺ and Cu²⁺ salts also turn it blue, because they oxidise I⁻ to I₂.</p>
   </footer>
 </div>
 
@@ -300,11 +302,11 @@ const ANION = [
       { ions:['Br'], sw:K.redBrown, obs:'Reddish-brown vapours', conf:[['AgNO₃ (+ dil. HNO₃)','Pale yellow ppt, sparingly soluble in NH₄OH',K.paleYellow],['Layer test (CCl₄ + Cl₂ water)','Orange-brown organic layer',K.orangeBrown]] },
       { ions:['I'], sw:K.violet, obs:'Violet vapours', conf:[['AgNO₃ (+ dil. HNO₃)','Yellow ppt, insoluble in NH₄OH',K.yellow],['Layer test (CCl₄ + Cl₂ water)','Violet organic layer',K.violet]] },
       { ions:['NO3'], sw:K.lightBrown, obs:'Light brown fumes that get stronger with Cu turnings', conf:[['Brown ring test (FeSO₄ + conc. H₂SO₄)','Dark brown ring where the layers meet',K.brownRing]] },
-      { ions:['C2O4'], sw:'#4d8df0', obs:'Colourless, odourless gas that burns with a blue flame', conf:[['KMnO₄ (+ dil. H₂SO₄, warm)','Pink colour disappears',null],['CaCl₂ (+ acetic acid)','White ppt',K.white]] },
+      { ions:['C2O4'], sw:'#4d8df0', obs:'Colourless, odourless gas that burns with a blue flame', conf:[['KMnO₄ (+ dil. H₂SO₄, warm)','Pink colour disappears',null,'Not specific: I⁻ also decolourises it (solution turns yellow-brown, I₂), and so does Br⁻ on warming (yellow, Br₂).'],['CaCl₂ (+ acetic acid)','White ppt',K.white]] },
     ]},
   { reagent:'BaCl₂ solution', how:'Water extract + BaCl₂; then add conc. HCl', none:'No ppt: SO₄²⁻ absent. Go to step 4.',
     outs:[
-      { ions:['SO4'], sw:K.white, obs:'White ppt, insoluble in conc. HCl', conf:[['Lead acetate (+ acetic acid)','White ppt, soluble in hot ammonium acetate',K.white]] },
+      { ions:['SO4'], sw:K.white, obs:'White ppt, insoluble in conc. HCl', conf:[['Lead acetate (+ acetic acid)','White ppt, soluble in hot ammonium acetate',K.white,'Not specific: I⁻ gives a yellow ppt (PbI₂); Cl⁻ and Br⁻ give a white ppt that also dissolves (PbCl₂, PbBr₂); PO₄³⁻ and C₂O₄²⁻ give white ppts. It only counts after BaCl₂.']] },
       { ions:['PO4'], pass:true, sw:K.white, obs:'White ppt that dissolves in conc. HCl', passText:'Not sulphate. Go to step 4.' },
     ]},
   { reagent:'Ammonium molybdate', how:'Salt + conc. HNO₃, warm; add ammonium molybdate', none:null,
@@ -332,7 +334,7 @@ const CATION = [
   { reagent:'Group IV · H₂S (ammoniacal)', how:'Pass H₂S through the ammoniacal solution from Group III', none:'No ppt: Group IV absent.',
     note:'Black in Group IV: nickel or cobalt. Look back at the salt’s colour. Green or pink?',
     outs:[
-      { ions:['Zn'], sw:K.dirtyWhite, obs:'Dirty-white ppt', conf:[['Dissolve in dil. HCl + NaOH','White ppt, dissolves in excess',K.white],['K₄[Fe(CN)₆]','Bluish-white ppt',K.bluishWhite]] },
+      { ions:['Zn'], sw:K.dirtyWhite, obs:'Dirty-white ppt', conf:[['Dissolve in dil. HCl + NaOH','White ppt, dissolves in excess',K.white,'Al³⁺ and Pb²⁺ do exactly the same; the group tells them apart. Other cations give ppts that stay in excess: Mg²⁺ white, Fe³⁺ reddish-brown, Cu²⁺ pale blue, Ni²⁺ green, Co²⁺ blue turning pink.'],['K₄[Fe(CN)₆]','Bluish-white ppt',K.bluishWhite]] },
       { ions:['Mn'], sw:K.buff, obs:'Buff (flesh-coloured) ppt', conf:[['Dissolve in dil. HCl + NaOH','White ppt, turns brown on standing',K.mnBrown],['PbO₂ + conc. HNO₃, boil','Pink / purple solution',K.purple]] },
       { ions:['Ni'], sw:K.black, obs:'Black ppt (salt was green)', conf:[['Aqua regia, NH₄OH + DMG','Bright red (rosy) ppt',K.brightRed]] },
       { ions:['Co'], sw:K.black, obs:'Black ppt (salt was pink)', conf:[['Aqua regia, CH₃COOH + KNO₂','Yellow ppt',K.yellow],['NH₄SCN + amyl alcohol','Blue alcohol layer',K.deepBlue]] },
@@ -361,7 +363,7 @@ function renderSteps(el, steps) {
           <div class="out" data-ions="${o.ions.join(' ')}${o.pass ? ' pass' : ''}">
             <div class="obs">${sw(o.sw)}<span>${esc(o.obs)}</span></div>
             <div class="ion ${o.pass ? 'pass' : ''}">${o.pass ? esc(o.passText) : o.ions.map((x) => ION[x]).join(' ')}</div>
-            <div class="conf">${(o.conf || []).map(([t, r, c]) => `<div>${sw(c) || '<span class="sw" style="visibility:hidden"></span>'}<span><b>${esc(t)}:</b> ${esc(r)}</span></div>`).join('')}</div>
+            <div class="conf">${(o.conf || []).map(([t, r, c, also]) => `<div>${sw(c) || '<span class="sw" style="visibility:hidden"></span>'}<span><b>${esc(t)}:</b> ${esc(r)}</span></div>${also ? `<span class="also">${esc(also)}</span>` : ''}`).join('')}</div>
             ${o.pass ? '' : `<div class="salts">In the game: ${saltsWith(o.ions[0])}</div>`}
           </div>`).join('')}
           ${st.none ? `<div class="none">${esc(st.none)}</div>` : ''}</div>`;
