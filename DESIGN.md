@@ -275,4 +275,4 @@ Still open:
 1. **Teacher's full name** (for now she's just "Ma'am").
 2. **Salt pool review (§6.3):** which of these did you actually get in your lab? Anything missing?
 3. **S²⁻, SO₃²⁻, NO₂⁻, As³⁺:** in the data, but no pool salt yet. Their common lab salts (Na₂S, Na₂SO₃, NaNO₂) have Na⁺, which isn't in the CBSE cation list, and arsenic salts are rarely handed out. Add Na⁺/K⁺ as "no group" cations, or leave them out?
-4. **Dry tests:** the MVP only does physical examination + flame test. Dry heating, borax bead, charcoal cavity and cobalt nitrate come later. Is that OK?
+4. **Dry tests:** the game does physical examination, the flame test and the borax bead test (coloured salts only, as NCERT says; added 2026-12-08). Dry heating, charcoal cavity and cobalt nitrate come later. Is that OK?

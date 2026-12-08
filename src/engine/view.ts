@@ -2,7 +2,7 @@ import { sym } from '../chem/ions';
 import { SECTIONS, saltTint } from '../chem/procedure';
 import { saltById } from '../chem/salts';
 import type { SectionId } from '../chem/types';
-import { currentRow, currentSection, rowSquare, type GameState, type Row, type Square } from './game';
+import { currentRow, currentSection, rowSquare, stepApplies, type GameState, type Row, type Square } from './game';
 
 // Derived, display-only state for the tile-sheet UI. Nothing here changes the game.
 
@@ -65,7 +65,12 @@ export function progress(s: GameState): Segment[] {
   const sec = currentSection(s);
   const within = (() => {
     if (!sec) return 0;
-    if (sec.mode === 'survey') return s.chainIndex / sec.chain.length;
+    if (sec.mode === 'survey') {
+      // Conditional steps (borax bead) only count for salts they apply to.
+      const salt = saltById(s.saltId);
+      const applies = sec.chain.map((st) => stepApplies(st, salt));
+      return applies.slice(0, s.chainIndex).filter(Boolean).length / applies.filter(Boolean).length;
+    }
     const base = (s.chainIndex + (s.candidates ? 0.6 : 0.1)) / sec.chain.length;
     return Math.min(0.95, Math.max(0.1, base));
   })();
@@ -98,6 +103,7 @@ export function nextStep(s: GameState): string {
       if (sec?.id === 'anion') return 'pick the next test for the anion.';
       return 'pick the next group reagent.';
     case 'observe':
+      if (row?.visual.bead) return 'look at the bead. What colour is it?';
       if (row?.visual.apparatus === 'flame') return 'watch the flame. Did it change colour?';
       if (row?.visual.apparatus === 'watch-glass') return 'look at the salt. What colour is it?';
       return 'watch the tube. What do you see?';

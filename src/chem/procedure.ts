@@ -39,6 +39,10 @@ export const C = {
   bromineYellow: '#f0d27a',
   paleBlue: '#9cc9ee',
   appleGreen: '#7cc36b',
+  paleGreen: '#a9cf8f',
+  beadBlue: '#3a7fd5',
+  beadViolet: '#b48ad8',
+  beadClear: '#eef4f8',
 };
 
 const SALT_COLOUR: Record<SaltColour, { solid: string; solution: string }> = {
@@ -84,7 +88,7 @@ const physical: Step = {
       inference: 'Cu²⁺, Fe³⁺, Mn²⁺, Co²⁺, Ni²⁺ probably absent',
       result: 'info',
       visual: { apparatus: 'watch-glass', solid: SALT_COLOUR.white.solid },
-      note: 'White salt? Every coloured ion just left the chat. Doesn’t mean you skip any group though.',
+      note: 'White salt? Every coloured ion just left the chat, and so did the borax bead test. You still don’t skip any group.',
     },
     {
       id: 'blue',
@@ -186,10 +190,82 @@ const flame: Step = {
   ),
 };
 
+// NCERT Lab Manual XII, Unit 7, Table 7.9 (oxidising flame). NCERT leaves Co²⁺ out of the table;
+// its deep blue bead is the standard result. "Employed only for coloured salts", so it is skipped for white ones.
+const borax: Step = {
+  id: 'borax',
+  card: 'Borax bead',
+  label: 'borax bead test',
+  experiment: 'Make a clear borax bead on a platinum wire loop; touch it to the salt and heat in the oxidising flame. Note the colour hot and cold',
+  when: (s) => s.colour !== 'white',
+  whenReason: 'The borax bead test is only for coloured salts',
+  outcomes: withNegative(
+    [
+      {
+        id: 'cu',
+        match: cat('Cu'),
+        observation: 'Bead green when hot, blue when cold',
+        inference: 'Cu²⁺ may be present',
+        result: 'info',
+        visual: { apparatus: 'flame', bead: C.beadBlue },
+        note: 'Green hot, blue cold = copper. Blue salt, blue bead. Still do every group.',
+      },
+      {
+        id: 'ni',
+        match: cat('Ni'),
+        observation: 'Bead violet when hot, reddish-brown when cold',
+        inference: 'Ni²⁺ may be present',
+        result: 'info',
+        visual: { apparatus: 'flame', bead: C.reddishBrown },
+        note: 'Reddish-brown when cold = nickel. Cobalt’s bead stays blue, so you can already tell them apart.',
+      },
+      {
+        id: 'co',
+        match: cat('Co'),
+        observation: 'Deep blue bead, hot and cold',
+        inference: 'Co²⁺ may be present',
+        result: 'info',
+        visual: { apparatus: 'flame', bead: C.deepBlue },
+        note: 'Deep blue whatever you do = cobalt. Pink salt, blue bead. Chemistry is weird.',
+      },
+      {
+        id: 'mn',
+        match: cat('Mn'),
+        observation: 'Light violet bead, hot and cold',
+        inference: 'Mn²⁺ may be present',
+        result: 'info',
+        visual: { apparatus: 'flame', bead: C.beadViolet },
+        note: 'Pale violet (amethyst) = manganese. Expect a buff ppt in Group IV.',
+      },
+      {
+        id: 'fe3',
+        match: cat('Fe3'),
+        observation: 'Bead yellowish-brown when hot, yellow when cold',
+        inference: 'Fe³⁺ may be present',
+        result: 'info',
+        visual: { apparatus: 'flame', bead: C.yellow },
+        note: 'Yellow-brown bead = iron. Group III will go reddish-brown.',
+      },
+    ],
+    {
+      observation: 'Colourless, transparent bead',
+      inference: 'Cu²⁺, Fe³⁺, Mn²⁺, Co²⁺, Ni²⁺ probably absent',
+      visual: { apparatus: 'flame', bead: C.beadClear },
+    },
+  ),
+};
+
 // ───────────────────────────── Anion ─────────────────────────────
 
 const DIL_IONS: AnionId[] = ['CO3', 'S', 'SO3', 'NO2', 'CH3COO'];
 const CONC_IONS: AnionId[] = ['Cl', 'Br', 'I', 'NO3', 'C2O4'];
+
+/**
+ * Pb²⁺, Ba²⁺ and Sr²⁺ salts also give a white sulphate ppt with dil. H₂SO₄. NCERT's Table 7.1 only records the
+ * gas, so the observation text stays the same; the ppt is shown in the tube and explained in the note.
+ */
+const sulphatePpt = cat('Pb', 'Ba', 'Sr');
+const SULPHATE_PPT_NOTE = 'That white ppt is only the metal’s sulphate (PbSO₄, BaSO₄ or SrSO₄). It says nothing about the anion.';
 
 const dilH2SO4: Step = {
   id: 'dil-h2so4',
@@ -237,13 +313,32 @@ const dilH2SO4: Step = {
       },
       {
         id: 'ac',
-        match: an('CH3COO'),
+        match: (s) => an('CH3COO')(s) && !sulphatePpt(s),
         observation: 'Colourless vapours with a vinegar smell',
         inference: 'CH₃COO⁻ may be present',
         result: 'positive',
         candidates: ['CH3COO'],
         visual: { apparatus: 'tube', fumes: C.colourlessGas, smell: 'vinegar' },
-        note: 'Smells like the chaat stall? Acetate. Confirm with neutral FeCl₃.',
+        note: 'Smells like the chaat stall? Acetate. Confirm with neutral FeCl₃ or the ester test.',
+      },
+      {
+        id: 'ac-sulphate-ppt',
+        match: (s) => an('CH3COO')(s) && sulphatePpt(s),
+        observation: 'Colourless vapours with a vinegar smell',
+        inference: 'CH₃COO⁻ may be present',
+        result: 'positive',
+        candidates: ['CH3COO'],
+        visual: { apparatus: 'tube', fumes: C.colourlessGas, smell: 'vinegar', ppt: C.white },
+        note: `Vinegar smell = acetate. ${SULPHATE_PPT_NOTE}`,
+      },
+      {
+        id: 'none-sulphate-ppt',
+        match: (s) => sulphatePpt(s) && !DIL_IONS.includes(s.anion),
+        observation: 'No gas evolved',
+        inference: absent(DIL_IONS),
+        result: 'negative',
+        visual: { apparatus: 'tube', ppt: C.white },
+        note: `No gas, so on to conc. H₂SO₄. ${SULPHATE_PPT_NOTE}`,
       },
     ],
     {
@@ -280,12 +375,13 @@ const concH2SO4: Step = {
       {
         id: 'br',
         match: an('Br'),
-        observation: 'Reddish-brown vapours',
+        // NCERT XII Unit 7: "Bromine vapours turn starch paper yellow"; NO₂ from a nitrate does not.
+        observation: 'Reddish-brown vapours; they turn starch paper yellow',
         inference: 'Br⁻ may be present',
         result: 'positive',
         candidates: ['Br'],
-        visual: { apparatus: 'tube', fumes: C.redBrownVapour },
-        note: 'Reddish-brown WITHOUT copper turnings = bromine. Nitrate needs the copper.',
+        visual: { apparatus: 'tube', fumes: C.redBrownVapour, paper: { label: 'starch paper', from: C.white, to: C.bromineYellow } },
+        note: 'Reddish-brown WITHOUT copper turnings, starch paper goes yellow = bromine. Nitrate needs the copper.',
       },
       {
         id: 'i',
@@ -300,12 +396,12 @@ const concH2SO4: Step = {
       {
         id: 'no3',
         match: an('NO3'),
-        observation: 'Light brown fumes; they intensify on adding Cu turnings',
+        observation: 'Light brown fumes; they intensify on adding Cu turnings and the solution turns blue',
         inference: 'NO₃⁻ may be present',
         result: 'positive',
         candidates: ['NO3'],
-        visual: { apparatus: 'tube', fumes: C.lightBrownFumes, prop: 'cu-turnings' },
-        note: 'Copper turnings make it worse = nitrate. Brown ring time.',
+        visual: { apparatus: 'tube', fumes: C.lightBrownFumes, prop: 'cu-turnings', solution: C.paleBlue },
+        note: 'Copper turnings make it worse and the acid goes blue (CuSO₄) = nitrate. Brown ring time.',
       },
       {
         id: 'c2o4',
@@ -458,6 +554,15 @@ const anionConfirms: ConfirmTest[] = [
         visual: { apparatus: 'tube', bubbles: 'gentle', solution: C.milky },
       },
     ],
+    // NCERT XII Unit 7 (footnote to Table 7.2): SO₂ also turns lime water milky, but it smells; CO₂ does not.
+    interferences: [
+      {
+        ions: ['SO3'],
+        observation: 'Lime water turns milky',
+        inference: 'SO₂ also turns lime water milky (CO₂ is odourless, SO₂ is not): CO₃²⁻ not proved',
+        visual: { apparatus: 'tube', bubbles: 'gentle', solution: C.milky },
+      },
+    ],
     negative: { observation: 'Lime water stays clear', visual: { apparatus: 'tube', solution: C.limeClear } },
   }),
   confirm({
@@ -574,7 +679,32 @@ const anionConfirms: ConfirmTest[] = [
         visual: { apparatus: 'tube', solution: C.deepRed, ppt: C.reddishBrown },
       },
     ],
+    // Fe³⁺ oxidises I⁻ to I₂.
+    interferences: [
+      {
+        ions: ['I'],
+        observation: 'Brown colour (I₂ set free); no red colour, no ppt on boiling',
+        visual: { apparatus: 'tube', solution: C.iodineBrown },
+      },
+    ],
     negative: { observation: 'No red colour', visual: { apparatus: 'tube', solution: '#efd9a0' } },
+  }),
+  confirm({
+    // NCERT XII Unit 7, Table 7.2: acetate test (a).
+    id: 'ester',
+    card: 'Ethanol + conc. H₂SO₄ (ester test)',
+    label: 'ethyl acetate (ester) test',
+    experiment: 'Salt + ethanol + a few drops of conc. H₂SO₄, heat (china dish)',
+    forIons: ['CH3COO'],
+    positives: [
+      {
+        ion: 'CH3COO',
+        observation: 'Fruity smell (ethyl acetate)',
+        visual: { apparatus: 'tube', smell: 'fruity' },
+        note: 'Fruity = ethyl acetate = acetate. Waft it towards you. Do not stick your nose in.',
+      },
+    ],
+    negative: { observation: 'No fruity smell', visual: { apparatus: 'tube' } },
   }),
   confirm({
     id: 'agno3',
@@ -606,6 +736,20 @@ const anionConfirms: ConfirmTest[] = [
         visual: { apparatus: 'tube', fumes: C.orangeBrown, ppt: C.yellow },
       },
     ],
+    // Bromides and iodides give free Br₂ / I₂, not chromyl chloride, so no chromate reaches the NaOH
+    // (an NCERT viva question).
+    interferences: [
+      {
+        ions: ['Br'],
+        observation: 'Reddish-brown vapours (Br₂); NaOH solution stays colourless',
+        visual: { apparatus: 'tube', fumes: C.redBrownVapour },
+      },
+      {
+        ions: ['I'],
+        observation: 'Violet vapours (I₂); NaOH solution stays colourless',
+        visual: { apparatus: 'tube', fumes: C.violet },
+      },
+    ],
     negative: { observation: 'No orange-red vapours', visual: { apparatus: 'tube' } },
   }),
   confirm({
@@ -632,6 +776,19 @@ const anionConfirms: ConfirmTest[] = [
         observation: 'Dark brown ring at the junction of the two layers',
         visual: { apparatus: 'tube', ring: '#5a2e12' },
         note: 'Brown ring = nitrate. Pour slowly or there is no ring and no marks.',
+      },
+    ],
+    // Conc. H₂SO₄ sets free Br₂ / I₂, which colours the acid but does not make a sharp ring.
+    interferences: [
+      {
+        ions: ['Br'],
+        observation: 'Yellowish-brown colour in the acid (Br₂), no sharp ring',
+        visual: { apparatus: 'tube', solution: C.bromineYellow },
+      },
+      {
+        ions: ['I'],
+        observation: 'Brown-violet colour in the acid (I₂), no sharp ring',
+        visual: { apparatus: 'tube', solution: C.iodineBrown },
       },
     ],
     negative: { observation: 'No brown ring', visual: { apparatus: 'tube' } },
@@ -968,6 +1125,15 @@ const cationConfirms: ConfirmTest[] = [
       { ion: 'Fe3', observation: 'Prussian blue colour / ppt', visual: { apparatus: 'tube', solution: '#3d5fb8', ppt: C.prussian } },
       { ion: 'Zn', observation: 'Bluish-white ppt', visual: { apparatus: 'tube', ppt: C.bluishWhite } },
     ],
+    // Ni²⁺ / Co²⁺ ferrocyanides are green. (Mn²⁺ and Pb²⁺ give white ppts too; they are left on the plain
+    // negative because a "White ppt" option next to zinc's "bluish-white" would confuse the Zn²⁺ row.)
+    interferences: [
+      {
+        ions: ['Ni', 'Co'],
+        observation: 'Green ppt',
+        visual: { apparatus: 'tube', ppt: C.paleGreen },
+      },
+    ],
     negative: { observation: 'No characteristic ppt', visual: { apparatus: 'tube' } },
   }),
   confirm({
@@ -1119,7 +1285,7 @@ const cationConfirms: ConfirmTest[] = [
 ];
 
 export const SECTIONS: Section[] = [
-  { id: 'prelim', title: 'Preliminary tests', mode: 'survey', chain: [physical, flame], confirms: [] },
+  { id: 'prelim', title: 'Preliminary tests', mode: 'survey', chain: [physical, flame, borax], confirms: [] },
   {
     id: 'anion',
     title: 'Anion (acid radical)',

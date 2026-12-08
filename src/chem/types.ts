@@ -55,7 +55,7 @@ export interface Salt {
   distractors: [string, string, string];
 }
 
-export type Smell = 'rotten eggs' | 'vinegar' | 'burning sulphur' | 'pungent, choking' | 'ammonia';
+export type Smell = 'rotten eggs' | 'vinegar' | 'burning sulphur' | 'pungent, choking' | 'ammonia' | 'fruity';
 
 /** Everything the apparatus drawing needs to show a result. Colours are CSS colours. */
 export interface Visual {
@@ -74,6 +74,8 @@ export interface Visual {
   layerTop?: boolean;
   mouthFlame?: string;
   flame?: string;
+  /** Borax bead colour (shown on the platinum wire loop in the flame scene). */
+  bead?: string;
   solid?: string;
   /** Extra prop shown in the tube, e.g. copper turnings. */
   prop?: 'cu-turnings';
@@ -106,6 +108,12 @@ export interface Step {
   /** Short label used in hints, e.g. "Group III". */
   label: string;
   outcomes: Outcome[];
+  /**
+   * Only part of the procedure for salts that match, e.g. the borax bead test for coloured salts.
+   * Otherwise the step is skipped, and picking it is a wasted step (strike) with `whenReason` as the reason.
+   */
+  when?: (salt: Salt) => boolean;
+  whenReason?: string;
 }
 
 export interface ConfirmTest extends Step {

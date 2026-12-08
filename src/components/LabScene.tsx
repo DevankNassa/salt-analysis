@@ -41,15 +41,19 @@ function BurnerG({ transform, tint }: { transform?: string; tint?: string }) {
   );
 }
 
-/** Flame test: platinum wire with salt paste swings into the flame; the flame takes the salt's colour. */
-function FlameScene({ tint }: { tint?: string }) {
+/**
+ * Flame test: platinum wire with salt paste swings into the flame; the flame takes the salt's colour.
+ * Borax bead test: same wire, but the loop carries a bead that takes the colour instead of the flame.
+ */
+function FlameScene({ tint, bead }: { tint?: string; bead?: string }) {
   return (
-    <svg viewBox="40 10 230 250" className="lab-svg" role="img" aria-label="Flame test">
+    <svg viewBox="40 10 230 250" className="lab-svg" role="img" aria-label={bead ? 'Borax bead test' : 'Flame test'}>
       <BurnerG tint={tint} />
       <g className="lab-wire">
         <path d="M128 98 L262 26" stroke="#c9ced6" strokeWidth={2.5} strokeLinecap="round" />
         <rect x={236} y={22} width={40} height={12} rx={4} fill="#b07a45" stroke={LINE} strokeWidth={2} transform="rotate(-28 256 28)" />
         <circle cx={128} cy={98} r={5} fill="#fbfbf8" stroke={LINE} strokeWidth={1.5} />
+        {bead && <circle cx={128} cy={98} r={8} fill={bead} stroke={INK} strokeWidth={2} className="lab-show" />}
       </g>
       {tint && (
         <g fill={tint}>
@@ -184,6 +188,21 @@ function Rod({ v, x, y }: { v: NonNullable<Visual['rod']>; x: number; y: number 
   );
 }
 
+/** Test paper held in the gas: shows `from`, then changes to `to`. */
+function Paper({ v, x, y, labelX, labelY }: { v: NonNullable<Visual['paper']>; x: number; y: number; labelX: number; labelY: number }) {
+  return (
+    <>
+      <g transform={`rotate(-18 ${x + 9} ${y + 22})`}>
+        <rect x={x} y={y} width={18} height={44} rx={2} fill={v.from} stroke={LINE} strokeWidth={2} />
+        {v.to !== v.from && <rect x={x} y={y} width={18} height={44} rx={2} fill={v.to} stroke={LINE} strokeWidth={2} className="lab-show" />}
+      </g>
+      <text x={labelX} y={labelY} className="lab-label">
+        {v.label}
+      </text>
+    </>
+  );
+}
+
 function MouthFlame({ fill, transform }: { fill: string; transform: string }) {
   return (
     <g transform={transform}>
@@ -252,17 +271,7 @@ function ReagentScene({ v, base }: { v: Visual; base: string }) {
         </g>
       )}
       {v.mouthFlame && <MouthFlame fill={v.mouthFlame} transform="translate(120 46)" />}
-      {v.paper && (
-        <g transform="rotate(-18 159 30)">
-          <rect x={150} y={8} width={18} height={44} rx={2} fill={v.paper.from} stroke={LINE} strokeWidth={2} />
-          {v.paper.to !== v.paper.from && <rect x={150} y={8} width={18} height={44} rx={2} fill={v.paper.to} stroke={LINE} strokeWidth={2} className="lab-show" />}
-        </g>
-      )}
-      {v.paper && (
-        <text x={150} y={-14} className="lab-label">
-          {v.paper.label}
-        </text>
-      )}
+      {v.paper && <Paper v={v.paper} x={150} y={8} labelX={150} labelY={-14} />}
       {v.rod && <Rod v={v.rod} x={150} y={46} />}
       {v.smell && <Smell x={152} y={40} />}
     </svg>
@@ -314,6 +323,7 @@ function HeatScene({ v, base }: { v: Visual; base: string }) {
       <path d="M232 108 L36 46" stroke="#b07a45" strokeWidth={9} strokeLinecap="round" />
       {v.fumes && <Fumes fill={v.fumes} x={mouth.x - 4} y={mouth.y + 2} />}
       {v.mouthFlame && <MouthFlame fill={v.mouthFlame} transform={`translate(${mouth.x} ${mouth.y})`} />}
+      {v.paper && <Paper v={v.paper} x={mouth.x + 14} y={mouth.y - 70} labelX={mouth.x - 100} labelY={mouth.y - 64} />}
       {v.rod && <Rod v={v.rod} x={mouth.x - 20} y={mouth.y - 30} />}
       {v.smell && <Smell x={mouth.x + 18} y={mouth.y + 4} />}
     </svg>
@@ -326,6 +336,7 @@ const SMELL_LABEL: Record<NonNullable<Visual['smell']>, string> = {
   'burning sulphur': 'burning sulphur',
   'pungent, choking': 'sharp & choking',
   ammonia: 'ammonia (like a cleaning bottle)',
+  fruity: 'fruit (like nail-polish remover)',
 };
 
 export type SceneKind = 'flame' | 'reagent' | 'heat' | 'salt';
@@ -342,7 +353,7 @@ export interface SceneProps {
 export function LabScene({ kind, visual, base = CLEAR, tint }: SceneProps) {
   return (
     <>
-      {kind === 'flame' && <FlameScene tint={tint} />}
+      {kind === 'flame' && <FlameScene tint={tint} bead={visual.bead} />}
       {kind === 'salt' && <WatchGlassScene solid={visual.solid ?? '#fbfbf8'} />}
       {kind === 'reagent' && <ReagentScene v={visual} base={base} />}
       {kind === 'heat' && <HeatScene v={visual} base={base} />}

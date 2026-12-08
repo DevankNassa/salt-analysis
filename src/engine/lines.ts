@@ -34,6 +34,7 @@ const L = {
     'Wrong confirmatory test. Think about what you are confirming!',
   ],
   prereq: ['{detail}. I have said it a HUNDRED times!'],
+  notNeeded: ['{detail}. Look at your own salt first!', '{detail}. Did you even note the colour?'],
   wrongObs: [
     'Look at the test tube. LOOK at it!',
     'That is not what it shows. Do you need glasses? I need new glasses!',
@@ -87,6 +88,8 @@ export function teacherLine(s: GameState): TeacherLine {
           return { mood: 'flustered', text: pick(L.irrelevant, n) };
         case 'prereq':
           return { mood: 'shouting', text: fill(pick(L.prereq, n), vars) };
+        case 'not-needed':
+          return { mood: 'flustered', text: fill(pick(L.notNeeded, n), vars) };
       }
       break;
     }

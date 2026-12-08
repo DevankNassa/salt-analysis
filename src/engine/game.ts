@@ -42,7 +42,7 @@ export interface Row {
 
 export type Phase = 'reagent' | 'observe' | 'infer' | 'formula' | 'over';
 
-export type WrongCardReason = 'order' | 'confirm-early' | 'confirm-needed' | 'irrelevant' | 'repeat' | 'prereq';
+export type WrongCardReason = 'order' | 'confirm-early' | 'confirm-needed' | 'irrelevant' | 'repeat' | 'prereq' | 'not-needed';
 
 export type GameEvent =
   | { type: 'start' }
@@ -141,6 +141,16 @@ const findStep = (section: Section, id: string): { step: Step | ConfirmTest; con
   if (conf) return { step: conf, confirm: true };
   return null;
 };
+
+/** Whether a step is part of the procedure for this salt (see `Step.when`, e.g. borax bead for coloured salts). */
+export const stepApplies = (step: Step, salt: Salt): boolean => !step.when || step.when(salt);
+
+/** The first chain step at or after `from` that applies to the salt (the chain length if none is left). */
+function nextChainIndex(section: Section, from: number, salt: Salt): number {
+  let i = from;
+  while (i < section.chain.length && !stepApplies(section.chain[i], salt)) i += 1;
+  return i;
+}
 
 export function matchOutcome(step: Step, salt: Salt): Outcome {
   const matches = step.outcomes.filter((o) => o.match(salt));
@@ -254,6 +264,7 @@ function pickCard(s: GameState, id: string): void {
   if (!confirm) {
     if (s.candidates) return wrongCard(s, step, 'confirm-needed');
     if (section.chain[s.chainIndex].id === id) return run(s, salt, section, step, false);
+    if (!stepApplies(step, salt)) return wrongCard(s, step, 'not-needed', step.whenReason);
     return wrongCard(s, step, s.done.includes(id) ? 'repeat' : 'order');
   }
 
@@ -272,12 +283,12 @@ function finishSection(s: GameState, section: Section, ion?: IonId): void {
     if (IONS[ion].kind === 'anion') s.found.anion = ion as AnionId;
     else s.found.cation = ion as CationId;
   }
+  const salt = saltById(s.saltId);
   s.sectionIndex += 1;
-  s.chainIndex = 0;
+  s.chainIndex = s.sectionIndex < SECTIONS.length ? nextChainIndex(SECTIONS[s.sectionIndex], 0, salt) : 0;
   s.candidates = null;
   s.done = [];
   if (s.sectionIndex >= SECTIONS.length) {
-    const salt = saltById(s.saltId);
     s.phase = 'formula';
     s.formulaOptions = seededShuffle([salt.formula, ...salt.distractors], `${s.saltId}:formula`);
   } else {
@@ -290,9 +301,10 @@ function advance(s: GameState, row: Row): void {
   const section = currentSection(s)!;
   const found = findStep(section, row.stepId)!;
   const outcome = found.step.outcomes.find((o) => o.id === row.outcomeId)!;
+  const salt = saltById(s.saltId);
 
   if (section.mode === 'survey') {
-    s.chainIndex += 1;
+    s.chainIndex = nextChainIndex(section, s.chainIndex + 1, salt);
     if (s.chainIndex >= section.chain.length) return finishSection(s, section);
   } else if (outcome.confirms) {
     return finishSection(s, section, outcome.confirms);
@@ -300,7 +312,7 @@ function advance(s: GameState, row: Row): void {
     if (outcome.candidates) {
       s.candidates = [...outcome.candidates];
     } else {
-      s.chainIndex += 1;
+      s.chainIndex = nextChainIndex(section, s.chainIndex + 1, salt);
       if (s.chainIndex >= section.chain.length) {
         throw new Error(`${s.saltId}: ran out of ${section.id} tests`);
       }

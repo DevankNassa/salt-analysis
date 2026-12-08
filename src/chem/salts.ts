@@ -3,6 +3,9 @@ import type { AnionId, CationId, Salt, SaltColour } from './types';
 // MVP pool (DESIGN.md §6.3). Single salts only; phosphate and oxalate are only paired with
 // NH₄⁺ because removal of interfering radicals before Group III is not simulated.
 // ⚠️ NH₄Br and NH₄I are here so the bromide/iodide branches get played; confirm they are realistic.
+// NH₄I is white when fresh (it yellows on standing as I₂ forms); the game uses the fresh colour, as the
+// colour test expects. (NH₄)₃PO₄ is the textbook formula and the valency answer; school labs usually issue
+// (NH₄)₂HPO₄ as "ammonium phosphate", which gives the same tests.
 
 type Row = [
   id: string,

@@ -190,11 +190,12 @@ footer a { color: var(--blue); }
   <section class="flow" aria-labelledby="h-pre">
     <div class="flow-head">
       <h2 id="h-pre">1 · Preliminary tests</h2>
-      <p class="muted">Do both every time. They only hint; the groups below decide.</p>
+      <p class="muted">Colour and flame test every time; the borax bead only for coloured salts. They only hint; the groups below decide.</p>
     </div>
     <div class="prelim">
       <div class="ptable" id="colour"><h3>Colour of the salt</h3></div>
       <div class="ptable" id="flame"><h3>Flame test <span class="muted hand" style="font-size:14px">(paste with conc. HCl, platinum wire)</span></h3></div>
+      <div class="ptable" id="borax"><h3>Borax bead <span class="muted hand" style="font-size:14px">(coloured salts only; oxidising flame)</span></h3></div>
     </div>
   </section>
 
@@ -278,6 +279,11 @@ const COLOUR_ROWS = [
   ['light-pink','Very light pink','Mn²⁺ may be present','Mn'],
   ['yellow-brown','Yellowish-brown','Fe³⁺ may be present','Fe3'],
 ];
+// NCERT Table 7.9 (Co²⁺ is not in NCERT's table; deep blue is the standard result).
+const BORAX_ROWS = [
+  ['Cu','#3a7fd5','Green when hot, blue when cold'], ['Ni','#8e3b17','Violet when hot, reddish-brown when cold'],
+  ['Co','#1f43c4','Deep blue, hot and cold'], ['Mn','#b48ad8','Light violet, hot and cold'], ['Fe3','#f2cf1d','Yellowish-brown when hot, yellow when cold'],
+];
 const FLAME_ROWS = [
   ['Ca','#d9541e','Brick-red'], ['Sr','#d1123f','Crimson-red'], ['Ba','#8fd14f','Apple-green'], ['Cu','#2bb59a','Green-blue'],
   [null,'#f2a640','No characteristic colour'],
@@ -291,17 +297,18 @@ const K = { white:'#f7f7f2', black:'#1e1e1e', yellow:'#f2cf1d', canary:'#ffe53b'
 
 const ANION = [
   { reagent:'dil. H₂SO₄', how:'Salt + dil. H₂SO₄, warm gently', none:'No gas evolved: CO₃²⁻ and CH₃COO⁻ absent. Go to step 2.',
+    note:'Pb²⁺, Ba²⁺ and Sr²⁺ salts also give a white ppt here (their sulphate). It says nothing about the anion: only the gas counts.',
     outs:[
-      { ions:['CO3'], sw:K.gas, obs:'Brisk effervescence; colourless, odourless gas', conf:[['Lime water','Turns milky',K.milky]] },
-      { ions:['CH3COO'], sw:K.gas, obs:'Colourless vapours, smell of vinegar', conf:[['Neutral FeCl₃, then boil','Deep red colour; brown-red ppt on boiling',K.deepRed]] },
+      { ions:['CO3'], sw:K.gas, obs:'Brisk effervescence; colourless, odourless gas', conf:[['Lime water','Turns milky',K.milky,'SO₂ (from a sulphite) also turns it milky, but SO₂ smells of burning sulphur; CO₂ is odourless.']] },
+      { ions:['CH3COO'], sw:K.gas, obs:'Colourless vapours, smell of vinegar', conf:[['Neutral FeCl₃, then boil','Deep red colour; brown-red ppt on boiling',K.deepRed,'Iodides turn it brown (I₂ set free), not red.'],['Ethanol + conc. H₂SO₄, heat (ester test)','Fruity smell (ethyl acetate)',null]] },
     ]},
   { reagent:'conc. H₂SO₄', how:'Salt + conc. H₂SO₄, heat. Add Cu turnings if brown fumes appear.', none:'No characteristic gas: Cl⁻, Br⁻, I⁻, NO₃⁻, C₂O₄²⁻ absent. Go to step 3.',
-    note:'Reddish-brown WITHOUT copper turnings = bromine. Nitrate needs the copper.',
+    note:'Reddish-brown WITHOUT copper turnings, starch paper goes yellow = bromine. Nitrate needs the copper.',
     outs:[
-      { ions:['Cl'], sw:K.white, obs:'Colourless pungent gas; dense white fumes with a rod dipped in NH₄OH', conf:[['AgNO₃ (+ dil. HNO₃)','Curdy white ppt, soluble in NH₄OH',K.white],['Chromyl chloride test','Orange-red vapours; yellow ppt with lead acetate',K.yellow]] },
-      { ions:['Br'], sw:K.redBrown, obs:'Reddish-brown vapours', conf:[['AgNO₃ (+ dil. HNO₃)','Pale yellow ppt, sparingly soluble in NH₄OH',K.paleYellow],['Layer test (CCl₄ + Cl₂ water)','Orange-brown organic layer',K.orangeBrown]] },
+      { ions:['Cl'], sw:K.white, obs:'Colourless pungent gas; dense white fumes with a rod dipped in NH₄OH', conf:[['AgNO₃ (+ dil. HNO₃)','Curdy white ppt, soluble in NH₄OH',K.white],['Chromyl chloride test','Orange-red vapours; yellow ppt with lead acetate',K.yellow,'Br⁻ and I⁻ give Br₂ / I₂ vapours instead (reddish-brown / violet) and the NaOH stays colourless: no chromyl chloride.']] },
+      { ions:['Br'], sw:K.redBrown, obs:'Reddish-brown vapours that turn starch paper yellow', conf:[['AgNO₃ (+ dil. HNO₃)','Pale yellow ppt, sparingly soluble in NH₄OH',K.paleYellow],['Layer test (CCl₄ + Cl₂ water)','Orange-brown organic layer',K.orangeBrown]] },
       { ions:['I'], sw:K.violet, obs:'Violet vapours', conf:[['AgNO₃ (+ dil. HNO₃)','Yellow ppt, insoluble in NH₄OH',K.yellow],['Layer test (CCl₄ + Cl₂ water)','Violet organic layer',K.violet]] },
-      { ions:['NO3'], sw:K.lightBrown, obs:'Light brown fumes that get stronger with Cu turnings', conf:[['Brown ring test (FeSO₄ + conc. H₂SO₄)','Dark brown ring where the layers meet',K.brownRing]] },
+      { ions:['NO3'], sw:K.lightBrown, obs:'Light brown fumes that get stronger with Cu turnings; the solution turns blue', conf:[['Brown ring test (FeSO₄ + conc. H₂SO₄)','Dark brown ring where the layers meet',K.brownRing,'Br⁻ and I⁻ colour the acid yellow-brown / brown-violet (free Br₂ / I₂) but give no sharp ring.']] },
       { ions:['C2O4'], sw:'#4d8df0', obs:'Colourless, odourless gas that burns with a blue flame', conf:[['KMnO₄ (+ dil. H₂SO₄, warm)','Pink colour disappears',null,'Not specific: I⁻ also decolourises it (solution turns yellow-brown, I₂), and so does Br⁻ on warming (yellow, Br₂).'],['CaCl₂ (+ acetic acid)','White ppt',K.white]] },
     ]},
   { reagent:'BaCl₂ solution', how:'Water extract + BaCl₂; then add conc. HCl', none:'No ppt: SO₄²⁻ absent. Go to step 4.',
@@ -334,7 +341,7 @@ const CATION = [
   { reagent:'Group IV · H₂S (ammoniacal)', how:'Pass H₂S through the ammoniacal solution from Group III', none:'No ppt: Group IV absent.',
     note:'Black in Group IV: nickel or cobalt. Look back at the salt’s colour. Green or pink?',
     outs:[
-      { ions:['Zn'], sw:K.dirtyWhite, obs:'Dirty-white ppt', conf:[['Dissolve in dil. HCl + NaOH','White ppt, dissolves in excess',K.white,'Al³⁺ and Pb²⁺ do exactly the same; the group tells them apart. Other cations give ppts that stay in excess: Mg²⁺ white, Fe³⁺ reddish-brown, Cu²⁺ pale blue, Ni²⁺ green, Co²⁺ blue turning pink.'],['K₄[Fe(CN)₆]','Bluish-white ppt',K.bluishWhite]] },
+      { ions:['Zn'], sw:K.dirtyWhite, obs:'Dirty-white ppt', conf:[['Dissolve in dil. HCl + NaOH','White ppt, dissolves in excess',K.white,'Al³⁺ and Pb²⁺ do exactly the same; the group tells them apart. Other cations give ppts that stay in excess: Mg²⁺ white, Fe³⁺ reddish-brown, Cu²⁺ pale blue, Ni²⁺ green, Co²⁺ blue turning pink.'],['K₄[Fe(CN)₆]','Bluish-white ppt',K.bluishWhite,'Ni²⁺ and Co²⁺ give a green ppt and Mn²⁺ and Pb²⁺ a white one; the group tells them apart.']] },
       { ions:['Mn'], sw:K.buff, obs:'Buff (flesh-coloured) ppt', conf:[['Dissolve in dil. HCl + NaOH','White ppt, turns brown on standing',K.mnBrown],['PbO₂ + conc. HNO₃, boil','Pink / purple solution',K.purple]] },
       { ions:['Ni'], sw:K.black, obs:'Black ppt (salt was green)', conf:[['Aqua regia, NH₄OH + DMG','Bright red (rosy) ppt',K.brightRed]] },
       { ions:['Co'], sw:K.black, obs:'Black ppt (salt was pink)', conf:[['Aqua regia, CH₃COOH + KNO₂','Yellow ppt',K.yellow],['NH₄SCN + amyl alcohol','Blue alcohol layer',K.deepBlue]] },
@@ -379,6 +386,8 @@ function renderPrelim() {
     `<div class="prow" data-colour="${k}"><span>${sw(SOLID[k])}${label}</span><span class="muted" style="font-size:13px;text-align:right">${inf}</span></div>`).join(''));
   $('#flame').insertAdjacentHTML('beforeend', FLAME_ROWS.map(([ion, c, label]) =>
     `<div class="prow" data-flame="${ion || 'none'}"><span>${sw(c, 'flame')}${label}</span>${ion ? `<b>${ION[ion]}</b>` : '<span class="muted" style="font-size:13px">Ca, Sr, Ba, Cu probably absent</span>'}</div>`).join(''));
+  $('#borax').insertAdjacentHTML('beforeend', BORAX_ROWS.map(([ion, c, label]) =>
+    `<div class="prow" data-borax="${ion}"><span>${sw(c)}${label}</span><b>${ION[ion]}</b></div>`).join(''));
 }
 
 function renderPicker(q = '') {
@@ -427,6 +436,8 @@ function select(id, push = true) {
   document.querySelectorAll('[data-colour]').forEach((el) => el.classList.toggle('on', el.dataset.colour === s.colour));
   const fl = ['Ca','Sr','Ba','Cu'].includes(s.cation) ? s.cation : 'none';
   document.querySelectorAll('[data-flame]').forEach((el) => el.classList.toggle('on', el.dataset.flame === fl));
+  const boraxRow = s.colour === 'white' ? null : BORAX_ROWS.find((r) => r[0] === s.cation);
+  document.querySelectorAll('[data-borax]').forEach((el) => el.classList.toggle('on', !!boraxRow && el.dataset.borax === boraxRow[0]));
 
   const flameRow = FLAME_ROWS.find((r) => (r[0] || 'none') === fl);
   const colourRow = COLOUR_ROWS.find((r) => r[0] === s.colour);
@@ -434,7 +445,7 @@ function select(id, push = true) {
   $('#path').innerHTML = `
     <div class="title"><span class="formula">${s.formula}</span><span class="name">${s.name}</span></div>
     <div class="sec">Preliminary</div>
-    <ol>${li({ k: 'info', t: `Colour: ${colourRow[1].toLowerCase()}` })}${li({ k: 'info', t: `Flame: ${flameRow[2].toLowerCase()}` })}</ol>
+    <ol>${li({ k: 'info', t: `Colour: ${colourRow[1].toLowerCase()}` })}${li({ k: 'info', t: `Flame: ${flameRow[2].toLowerCase()}` })}${boraxRow ? li({ k: 'info', t: `Borax bead: ${boraxRow[2].toLowerCase()}` }) : ''}</ol>
     <div class="sec">Anion: ${ION[s.anion]}</div>
     <ol>${walk(ANION, s.anion, false, s).map(li).join('')}</ol>
     <div class="sec">Cation: ${ION[s.cation]}</div>
